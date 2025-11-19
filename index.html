@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro Foro 2025 — Rifa por Horario</title>
+
+  <!-- jsPDF y SheetJS -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <style>
+    body {
+      background-color: #0d0d16;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      color: #ffffff;
+      margin: 0;
+      padding: 0;
+    }
+    .encabezado {
+      text-align: center;
+      padding: 40px 20px 20px;
+      background-color: #0d0d16;
+    }
+    .encabezado h2 { font-size: 18px; color: #ccc; margin: 0; }
+    .encabezado h1 { font-size: 28px; color: white; margin: 10px 0; line-height: 1.4; font-weight: normal; }
+    .rojo { color: #ff2c40; font-weight: bold; }
+
+    .contenedor {
+      max-width: 950px;
+      margin: 30px auto;
+      background-color: #1a1a2e;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 0 15px rgba(255, 44, 64, 0.5);
+    }
+
+    .fila { display: flex; gap: 20px; flex-wrap: wrap; }
+    .panel { flex: 1 1 280px; background: #111226; padding: 15px; border-radius: 8px; }
+    .panel h3 { margin: 0 0 10px 0; color: #e0e0e0; }
+
+    select {
+      width: 100%; padding: 10px; background: #111226; color: white;
+      border: 1px solid #ff2c40; border-radius: 5px; font-size: 15px; margin-bottom: 8px;
+    }
+
+    .contador { font-size: 36px; color: #ff2c40; font-weight: bold; }
+    .lista { max-height: 240px; overflow: auto; margin-top: 10px; }
+    .item { border-bottom: 1px solid rgba(255,255,255,0.05); padding: 8px 0; font-size: 14px; color: #ddd; }
+
+    button {
+      margin-top: 10px; padding: 12px; width: 100%; background-color: #ff2c40;
+      color: white; border: none; border-radius: 5px; font-size: 16px; cursor: pointer;
+      transition: background-color 0.3s ease;
+    }
+    button.secondary { background: #2d2d44; width: auto; padding: 10px 14px; }
+    button:hover { background-color: #cc2333; }
+
+    .ganador {
+      text-align: center; margin-top: 12px; padding: 12px; border-radius: 8px;
+      background: linear-gradient(90deg, rgba(255,44,64,0.08), rgba(255,44,64,0.03));
+    }
+
+    .ganador .nombre { font-size: 20px; color: #fff; font-weight: 700; }
+    .ganador .correo { font-size: 14px; color: #ccc; }
+
+    .success, .error, .info {
+      text-align: center; padding: 10px; border-radius: 5px;
+      margin-bottom: 15px; font-weight: bold;
+    }
+    .success { background-color: #2ecc71; color: black; }
+    .error { background-color: #e74c3c; color: white; }
+    .info { background-color: #3498db; color: white; }
+
+    .titulo-platica {
+      text-align: center; color: #ff2c40; font-size: 18px; font-weight: bold; margin: 10px 0;
+    }
+
+    .historial { margin-top: 15px; max-height: 250px; overflow: auto; background: #111226; padding: 10px; border-radius: 8px; }
+    .historial .item { font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-between; align-items: center; }
+    .historial button { font-size: 12px; padding: 5px 8px; width: auto; margin-top: 0; }
+
+    .export { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+
+    @media (max-width:700px){ .fila { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <div class="encabezado">
+    <h2>REGISTRO FORO 2025</h2>
+    <h1>LA <span class="rojo">INNOVACIÓN</span> COMO ACELERADOR<br>DE LA <span class="rojo">TRANSFORMACIÓN</span></h1>
+  </div>
+
+  <div class="contenedor">
+    <div id="mensaje"></div>
+
+    <div class="panel">
+      <h3>Seleccionar horario</h3>
+      <select id="horarioSelect">
+        <option value="">— Selecciona un horario —</option>
+        <option value="9:15-9:45">9:15 - 9:45 — Más allá del algoritmo</option>
+        <option value="9:45-10:30">9:45 - 10:30 — Lecciones prácticas en el Desarrollo de Productos y Servicios</option>
+        <option value="10:30-11:15">10:30 - 11:15 — IA y el futuro ilimitado que nos espera</option>
+        <option value="11:15-12:00">11:15 - 12:00 — La innovación como acelerador de la organización</option>
+        <option value="12:00-12:50">12:00 - 12:50 — Proyectos innovadores NRT</option>
+        <option value="12:50-13:30">12:50 - 13:30 — Inteligencia Artificial en la Educación Superior: Retos y Oportunidades</option>
+      </select>
+      <button id="cargarBtn">Cargar participantes</button>
+      <div id="tituloPlatica" class="titulo-platica" style="display:none;"></div>
+    </div>
+
+    <div class="fila">
+      <div class="panel">
+        <h3>Participantes registrados</h3>
+        <div class="contador" id="total">—</div>
+        <div class="lista" id="listaParticipantes">Selecciona un horario...</div>
+      </div>
+
+      <div class="panel">
+        <h3>Rifa del horario</h3>
+        <button id="sortearBtn">Sortear ganador</button>
+        <div id="zonaGanador" class="ganador" style="display:none;">
+          <div class="nombre" id="nombreGanador"></div>
+          <div class="correo" id="correoGanador"></div>
+        </div>
+        <button id="guardarBtn" style="display:none;">Guardar ganador</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>Historial de Ganadores</h3>
+      <div class="export">
+        <button class="secondary" id="pdfBtn">📄 Exportar PDF</button>
+        <button class="secondary" id="excelBtn">📊 Exportar Excel</button>
+      </div>
+      <div class="historial" id="historial"></div>
+    </div>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+  <script>
+    var firebaseConfig = {
+      apiKey: "AIzaSyAfMZbRaWcFT7wfZod9713YEdh5bP99hCE",
+      authDomain: "foro2025-536a5.firebaseapp.com",
+      projectId: "foro2025-536a5",
+      storageBucket: "foro2025-536a5.firebasestorage.app",
+      messagingSenderId: "820025627789",
+      appId: "1:820025627789:web:fec50a5a68c7aee8cb7ec4"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();
+
+    const horarioSelect = document.getElementById("horarioSelect");
+    const listaEl = document.getElementById("listaParticipantes");
+    const totalEl = document.getElementById("total");
+    const mensaje = document.getElementById("mensaje");
+    const sortearBtn = document.getElementById("sortearBtn");
+    const guardarBtn = document.getElementById("guardarBtn");
+    const zonaGanador = document.getElementById("zonaGanador");
+    const nombreGanador = document.getElementById("nombreGanador");
+    const correoGanador = document.getElementById("correoGanador");
+    const cargarBtn = document.getElementById("cargarBtn");
+    const tituloPlatica = document.getElementById("tituloPlatica");
+    const historialEl = document.getElementById("historial");
+    const pdfBtn = document.getElementById("pdfBtn");
+    const excelBtn = document.getElementById("excelBtn");
+
+    let participantes = [];
+    let ganadorActual = null;
+    let horarioActual = "";
+    let tituloActual = "";
+    let historialDatos = [];
+
+    const platicas = {
+      "9:15-9:45": "Más allá del algoritmo",
+      "9:45-10:30": "Lecciones prácticas en el Desarrollo de Productos y Servicios",
+      "10:30-11:15": "IA y el futuro ilimitado que nos espera",
+      "11:15-12:00": "La innovación como acelerador de la organización",
+      "12:00-12:50": "Proyectos innovadores NRT",
+      "12:50-13:30": "Inteligencia Artificial en la Educación Superior: Retos y Oportunidades"
+    };
+
+    function showMessage(text, tipo="info") {
+      mensaje.innerHTML = `<div class="${tipo}">${text}</div>`;
+      setTimeout(() => mensaje.innerHTML = "", 4000);
+    }
+
+    function parseTime(timeStr) {
+      const [h, m] = timeStr.split(":").map(Number);
+      return {hour: h, minute: m};
+    }
+
+    async function cargarParticipantes() {
+      horarioActual = horarioSelect.value;
+      if (!horarioActual) { showMessage("Selecciona un horario", "error"); return; }
+
+      tituloActual = platicas[horarioActual];
+      tituloPlatica.textContent = tituloActual;
+      tituloPlatica.style.display = "block";
+
+      const [ini, fin] = horarioActual.split("-");
+      const {hour: hi, minute: mi} = parseTime(ini);
+      const {hour: hf, minute: mf} = parseTime(fin);
+
+      const fechaEvento = new Date(2025, 9, 15);
+      const start = new Date(fechaEvento); start.setHours(hi, mi, 0, 0);
+      const end = new Date(fechaEvento); end.setHours(hf, mf, 59, 999);
+
+      listaEl.innerHTML = "Cargando...";
+      participantes = [];
+
+      const snapshot = await db.collection("registros").get();
+      snapshot.forEach(doc => {
+        const d = doc.data();
+        if (d.fecha_registro) {
+          const fecha = d.fecha_registro.toDate ? d.fecha_registro.toDate() : new Date(d.fecha_registro);
+          if (fecha >= start && fecha <= end && !d.ganoEnRifa) participantes.push({id: doc.id, data: d});
+        }
+      });
+
+      totalEl.textContent = participantes.length;
+      listaEl.innerHTML = participantes.length>0
+        ? participantes.map(p=>`<div class="item">${p.data.nombre} — ${p.data.correo}</div>`).join("")
+        : "<div class='item'>No hay registros en este horario.</div>";
+
+      cargarHistorial();
+    }
+
+    async function cargarHistorial() {
+      historialEl.innerHTML = "Cargando...";
+      const snap = await db.collection("rifas").orderBy("fecha", "desc").get();
+      historialDatos = [];
+      if (snap.empty) { historialEl.innerHTML = "<div class='item'>Sin ganadores aún.</div>"; return; }
+      snap.forEach(doc => historialDatos.push({...doc.data(), id: doc.id}));
+
+      historialEl.innerHTML = historialDatos.map(d=>{
+        const f = d.fecha.toDate ? d.fecha.toDate().toLocaleString() : "";
+        return `<div class='item'><div><b>${d.ganador.nombre}</b> — ${d.ganador.correo || ""} (${d.ganador.numero || ""})<br>
+        <span style="color:#999">${d.titulo} — ${d.horario}</span><br><small>${f}</small></div>
+        <button onclick="eliminarGanador('${d.id}')">🗑️ Eliminar</button></div>`;
+      }).join("");
+    }
+
+    async function eliminarGanador(id) {
+      if(!confirm("¿Eliminar este registro de ganador?")) return;
+      await db.collection("rifas").doc(id).delete();
+      showMessage("Ganador eliminado.","success");
+      cargarHistorial();
+    }
+
+    cargarBtn.addEventListener("click", cargarParticipantes);
+
+    sortearBtn.addEventListener("click", ()=>{
+      if(participantes.length===0){showMessage("Sin participantes","error");return;}
+      const idx = Math.floor(Math.random()*participantes.length);
+      ganadorActual=participantes[idx];
+      nombreGanador.textContent=ganadorActual.data.nombre;
+      correoGanador.textContent=ganadorActual.data.correo;
+      zonaGanador.style.display="block";
+      guardarBtn.style.display="inline-block";
+      showMessage("¡Ganador seleccionado!","success");
+    });
+
+    guardarBtn.addEventListener("click", async ()=>{
+      if(!ganadorActual){showMessage("No hay ganador","error");return;}
+      await db.collection("rifas").add({
+        fecha:new Date(), horario:horarioActual, titulo:tituloActual, ganador:ganadorActual.data
+      });
+      await db.collection("registros").doc(ganadorActual.id).update({ganoEnRifa:true});
+      showMessage("Rifa guardada.","success");
+      guardarBtn.style.display="none";
+      cargarParticipantes();
+    });
+
+    pdfBtn.addEventListener("click", ()=>{
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({orientation:'portrait', unit:'pt', format:'letter'});
+      doc.setFontSize(16);
+      doc.text("FORO NRT 2025", 200, 50);
+      doc.setFontSize(12);
+      doc.text("Lista de ganadores", 40, 80);
+      let y=110;
+      doc.setFontSize(10);
+      historialDatos.forEach((g,i)=>{
+        doc.text(`${i+1}. ${g.ganador.nombre || ""}`,40,y);
+        doc.text(g.ganador.correo || "",180,y);
+        doc.text(g.ganador.telefono || "",320,y);
+        doc.text(g.titulo || "",430,y);
+        y+=18;
+        if(y>700){doc.addPage();y=50;}
+      });
+      doc.save("ganadores_foro2025.pdf");
+    });
+
+    excelBtn.addEventListener("click", ()=>{
+      const data=historialDatos.map((g,i)=>({
+        N:i+1,Nombre:g.ganador.nombre||"",Correo:g.ganador.correo||"",Numero:g.ganador.telefono||"",
+        Platica:g.titulo||"",Horario:g.horario||"",Fecha:g.fecha.toDate?g.fecha.toDate().toLocaleString():""
+      }));
+      const ws=XLSX.utils.json_to_sheet(data);
+      const wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb,ws,"Ganadores");
+      XLSX.writeFile(wb,"ganadores_foro2025.xlsx");
+    });
+  </script>
+</body>
+</html>
